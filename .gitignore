@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+settings.json
+LocalProjects.log
+LocalProjects.log.old
+palette_*.html
+*.native_bak
+_backups/
+projects/

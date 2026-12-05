@@ -1,0 +1,9 @@
+{
+  "projects_root": "projects",
+  "auto_stl_on_save": true,
+  "take_over_save": true,
+  "open_palette_on_startup": true,
+  "start_with_local_design": true,
+  "max_scan_depth": 6,
+  "ui_language": "en"
+}
