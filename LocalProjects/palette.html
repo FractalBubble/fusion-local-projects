@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Local Projects</title>
+<style>
+  :root {
+    --bg: #23272b;
+    --bg2: #2c3136;
+    --bg3: #353b41;
+    --line: #454c53;
+    --text: #e8eaed;
+    --muted: #9aa3ab;
+    --accent: #2f9ee0;
+    --accent2: #1f7fb8;
+    --ok: #58c98b;
+    --bad: #e26d6d;
+    --warn: #e0b25a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 12px/1.4 "Segoe UI", Tahoma, sans-serif;
+    display: flex; flex-direction: column;
+    overflow-y: auto; overflow-x: hidden;
+  }
+  header {
+    padding: 10px 12px 8px; background: var(--bg2);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 8px;
+    flex: 0 0 auto;
+  }
+  header h1 { font-size: 14px; margin: 0; font-weight: 600; }
+  header .ver { color: var(--muted); font-size: 11px; margin-left: auto; }
+  select.lang {
+    background: var(--bg3); color: var(--text); border: 1px solid var(--line);
+    border-radius: 4px; padding: 1px 3px; font: inherit; margin-left: 6px;
+  }
+  select.lang:focus { outline: none; border-color: var(--accent); }
+  .block { padding: 8px 12px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+  label.small { color: var(--muted); font-size: 11px; display: block; margin-bottom: 3px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > * { min-width: 0; }
+  input[type=text] {
+    flex: 1; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px;
+    font: inherit;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--accent); }
+  button {
+    background: var(--bg3); color: var(--text); border: 1px solid var(--line);
+    border-radius: 4px; padding: 5px 9px; cursor: pointer; font: inherit;
+    white-space: nowrap;
+  }
+  button:hover { background: #40474e; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent2); }
+  button:disabled { opacity: .5; cursor: default; }
+  .current { background: var(--bg2); }
+  .current .name { font-weight: 600; font-size: 13px; }
+  .path { color: var(--muted); word-break: break-all; font-size: 11px; margin: 2px 0 6px; }
+  .btns { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; overflow-x: auto; padding-bottom: 2px; }
+  .btn-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-icon svg { width: 15px; height: 15px; display: block; }
+  .btn-icon img { width: 16px; height: 16px; display: block; }
+  .split { display: flex; gap: 10px; flex: 1 0 auto; min-height: 240px; overflow: hidden; }
+  .col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .col.tree { flex: 1 1 auto; border-right: 1px solid var(--line); }
+  .col.side { flex: 0 0 210px; padding: 8px 10px; gap: 8px; overflow-y: auto; }
+  .col.side > * { flex: 0 0 auto; }
+  .head {
+    padding: 6px 12px 4px; color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: .04em; flex: 0 0 auto;
+  }
+  #tree { overflow: auto; padding: 0 6px 10px 10px; flex: 1 1 auto; min-height: 0; }
+  details { margin: 0; }
+  summary {
+    list-style: none; cursor: pointer; padding: 3px 4px; border-radius: 3px;
+    color: #cfd5da; user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--bg3); }
+  summary .arrow { display: inline-block; width: 12px; color: var(--muted); }
+  summary.sel { background: #2a4353; color: #fff; }
+  .children { margin-left: 12px; border-left: 1px solid #3a4148; padding-left: 4px; }
+  .file {
+    display: flex; align-items: center; gap: 6px; padding: 3px 4px;
+    border-radius: 3px; cursor: pointer; user-select: none;
+  }
+  .file:hover { background: var(--bg3); }
+  .file.sel { background: #2a4353; }
+  .file .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge {
+    font-size: 9px; padding: 1px 4px; border-radius: 3px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .badge.f3d { color: var(--accent); border-color: #2a5570; }
+  .badge.stl { color: var(--ok); border-color: #2f5f45; }
+  .badge.step { color: var(--warn); border-color: #5f5430; }
+  .mtime { color: var(--muted); font-size: 10px; white-space: nowrap; }
+  .check { display: flex; gap: 6px; align-items: flex-start; color: #cfd5da; }
+  .check input { margin-top: 2px; }
+  footer {
+    padding: 7px 12px; border-top: 1px solid var(--line); background: var(--bg2);
+    color: var(--muted); min-height: 30px; max-height: 84px; overflow: auto;
+    flex: 0 0 auto; position: sticky; bottom: 0; z-index: 3;
+  }
+  footer.bad { color: var(--bad); }
+  footer.ok { color: var(--ok); }
+  .empty { color: var(--muted); padding: 8px 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 data-i18n="app_title">Local Projects</h1>
+  <span class="ver" id="ver"></span>
+  <select id="lang" class="lang" title="Language">
+    <option value="en">EN</option>
+    <option value="ru">RU</option>
+  </select>
+</header>
+
+<div class="block">
+  <label class="small" data-i18n="root_label">Projects folder</label>
+  <div class="row">
+    <input type="text" id="rootPath" spellcheck="false">
+    <button id="applyRoot" class="primary" data-i18n="apply">Apply</button>
+    <button id="openRoot" data-i18n-title="open_folder" title="Open in explorer">…</button>
+    <button id="refresh" data-i18n-title="rescan" title="Rescan">⟳</button>
+  </div>
+</div>
+
+<div class="block current">
+  <div class="row">
+    <div style="flex:1">
+      <div class="name" id="docName" data-i18n="no_active_doc">No active document</div>
+      <div class="path" id="docPath"></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button id="save" class="primary btn-icon" data-i18n-title="save_title" title="Save .f3d (+ STL) to the project folder" aria-label="Save">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M15 1H1V12L4 15H15V1ZM11 14H10V11H6V14H5V10H11V14ZM12 7H4V2H5V6H11V2H12V7Z"/></svg>
+    </button>
+    <button id="saveAs" data-i18n="save_as" data-i18n-title="save_as_title" title="Save .f3d to another folder or under another name">Save as…</button>
+    <button id="saveNative" class="btn-icon" data-i18n-title="link_title" title="Save the document to its project .f3d file (native Fusion save). Ctrl+S works afterwards">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M6.6 9.4l2.8-2.8M4.9 11.1l-1 1a2.1 2.1 0 1 1-3-3l2-2a2.1 2.1 0 0 1 3 0M11.1 4.9l1-1a2.1 2.1 0 1 1 3 3l-2 2a2.1 2.1 0 0 1-3 0"/></svg>
+      <span>f3d</span>
+    </button>
+    <button id="stl" data-i18n="stl" data-i18n-title="stl_title" title="Export STL next to F3D">Export STL</button>
+    <button id="fork" class="btn-icon" data-i18n-title="fork_title" title="Fork: save the current state as a new version (v2, v3…). The original file stays">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+        <circle cx="4" cy="3" r="1.7"/><circle cx="4" cy="13" r="1.7"/><circle cx="12" cy="3" r="1.7"/>
+        <path d="M4 4.7v6.6M5.7 4.7h3.6a1.3 1.3 0 0 1 1.3 1.3v.5M12 4.7v4.6a1.3 1.3 0 0 1-1.3 1.3H8.4"/>
+      </svg>
+    </button>
+    <button id="backup" class="btn-icon" data-i18n-title="backup_title" title="ZIP backup of the project folder to _backups">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="12" height="10" rx="1.3"/><path d="M8 1.6v8.2M5.6 7.6 8 10l2.4-2.4M2 10.6h12"/>
+      </svg>
+    </button>
+    <button id="reveal" class="btn-icon" data-i18n-title="reveal_title" title="Show in explorer" aria-label="Show in explorer">
+      <img src="icons/folder.png" alt="">
+    </button>
+  </div>
+  <div class="path" data-i18n="hint">Ctrl+S works after f3d — it saves the document to the project .f3d and binds it.</div>
+</div>
+
+<div class="split">
+  <div class="col tree">
+    <div class="head" data-i18n="projects">Projects</div>
+    <div id="tree"></div>
+  </div>
+  <div class="col side">
+    <div>
+      <label class="small" data-i18n="name_label">Name</label>
+      <input type="text" id="nameInput" data-i18n-placeholder="name_placeholder" placeholder="new part">
+    </div>
+    <button id="newProject" class="primary" data-i18n="new_project">New project</button>
+    <button id="newFolder" data-i18n="new_folder">New folder</button>
+    <div class="path" id="selFolder"></div>
+    <div style="border-top:1px solid var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+      <label class="check"><input type="checkbox" id="autoStl"> <span data-i18n="chk_stl">STL next to F3D on save</span></label>
+      <label class="check"><input type="checkbox" id="takeover"> <span data-i18n="chk_cloud">Block cloud saves (local export)</span></label>
+      <label class="check"><input type="checkbox" id="openOnStart"> <span data-i18n="chk_palette">Open palette on startup</span></label>
+      <label class="check"><input type="checkbox" id="startLocal"> <span data-i18n="chk_start">Start with a local document (instead of Home)</span></label>
+    </div>
+  </div>
+</div>
+
+<footer id="status" data-i18n="ready">Ready</footer>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let STATE = null;
+let selectedFolder = null;
+let selectedFile = null;
+let expanded = new Set();
+let autoExpanded = false;
+let busy = false;
+let sendChain = Promise.resolve();
+let lastStamp = null;
+let pollBusy = false;
+
+const I18N = {
+  en: {
+    app_title: "Local Projects",
+    root_label: "Projects folder",
+    apply: "Apply",
+    open_folder: "Open in explorer",
+    rescan: "Rescan",
+    no_active_doc: "No active document",
+    not_saved: "not saved to a local file",
+    create_hint: "Create a project or open an .f3d from the tree",
+    save_title: "Save .f3d (+ STL) to the project folder",
+    save_as: "Save as…",
+    save_as_title: "Save .f3d to another folder or under another name",
+    link_title: "Save the document to its project .f3d file (native Fusion save). Ctrl+S works afterwards",
+    stl: "Export STL",
+    stl_title: "Export STL next to F3D",
+    fork_title: "Fork: save the current state as a new version (v2, v3…). The original file stays; work continues in the fork",
+    backup_title: "ZIP backup of the project folder to _backups (F3D, STL, screenshots, scripts)",
+    reveal_title: "Show in explorer",
+    hint: "Ctrl+S works after f3d — it saves the document to the project .f3d and binds it.",
+    projects: "Projects",
+    name_label: "Name",
+    name_placeholder: "new part",
+    new_project: "New project",
+    new_folder: "New folder",
+    folder_prefix: "Folder: ",
+    chk_stl: "STL next to F3D on save",
+    chk_cloud: "Block cloud saves (local export)",
+    chk_palette: "Open palette on startup",
+    chk_start: "Start with a local document (instead of Home)",
+    ready: "Ready",
+    refreshed: "Refreshed",
+    working: "Working…",
+    error_prefix: "Error: ",
+    name_required: "Enter a name",
+    opening: "Opening",
+    opening_hint: "Choose a .f3d file for linking",
+    revealed: "Shown in explorer",
+    empty_tree: "Empty. Create the first project.",
+    root_missing: "Folder not found. Change the path above.",
+    no_connection: "No connection to Fusion (palette opened outside Fusion)",
+    empty_response: "Fusion returned an empty response (a modal dialog may be open). Try again.",
+    bad_response: "Invalid Fusion response: ",
+    no_response: "No response from Fusion"
+  },
+  ru: {
+    app_title: "Локальные проекты",
+    root_label: "Папка хранения проектов",
+    apply: "Применить",
+    open_folder: "Открыть папку в проводнике",
+    rescan: "Пересканировать",
+    no_active_doc: "Нет активного документа",
+    not_saved: "не сохранён в локальную папку",
+    create_hint: "Создайте проект или откройте .f3d из дерева",
+    save_title: "Сохранить .f3d (+ STL) в папку проекта",
+    save_as: "Сохранить как…",
+    save_as_title: "Сохранить .f3d в другую папку или под другим именем",
+    link_title: "Сохранить документ в его файл .f3d (родное сохранение Fusion). После этого Ctrl+S работает",
+    stl: "Экспорт STL",
+    stl_title: "Экспортировать STL рядом с F3D",
+    fork_title: "Форк: сохранить текущее состояние как новую версию (v2, v3…). Оригинальный файл остаётся, работа продолжается в форке",
+    backup_title: "ZIP-бэкап папки проекта в _backups (F3D, STL, скриншоты, скрипты)",
+    reveal_title: "Показать в проводнике",
+    hint: "Ctrl+S работает после f3d — документ сохраняется в свой .f3d и привязывается к нему.",
+    projects: "Проекты",
+    name_label: "Имя",
+    name_placeholder: "новая деталь",
+    new_project: "Новый проект",
+    new_folder: "Новая папка",
+    folder_prefix: "Папка: ",
+    chk_stl: "STL рядом с F3D при сохранении",
+    chk_cloud: "Блокировать облачные сохранения (экспорт локально)",
+    chk_palette: "Открывать панель при старте",
+    chk_start: "Стартовать с локального документа (вместо Home)",
+    ready: "Готово",
+    refreshed: "Обновлено",
+    working: "Работаю…",
+    error_prefix: "Ошибка: ",
+    name_required: "Укажите имя",
+    opening: "Открываю",
+    opening_hint: "Выберите файл .f3d для привязки",
+    revealed: "Показан в проводнике",
+    empty_tree: "Пусто. Создайте первый проект.",
+    root_missing: "Папка не найдена. Измените путь выше.",
+    no_connection: "Нет связи с Fusion (палитра открыта вне Fusion)",
+    empty_response: "Fusion вернул пустой ответ (возможно, открыт модальный диалог). Повторите.",
+    bad_response: "Некорректный ответ Fusion: ",
+    no_response: "Нет ответа от Fusion"
+  }
+};
+
+function tr(key, replacements) {
+  const lang = (STATE && STATE.lang) || "en";
+  const dict = I18N[lang] || I18N.en;
+  let text = dict[key] || I18N.en[key] || key;
+  if (replacements) {
+    for (const k in replacements) {
+      text = text.replace("{" + k + "}", replacements[k]);
+    }
+  }
+  return text;
+}
+
+function dirOf(p) {
+  const path = String(p || "");
+  const i = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return i > 0 ? path.slice(0, i) : path;
+}
+
+function isAbsolutePath(p) {
+  return /^[A-Za-z]:[\\/]/.test(p) || p.startsWith("\\\\") || p.startsWith("/");
+}
+
+function relToRoot(p) {
+  if (!p || !STATE || !STATE.root) return p || "";
+  const path = String(p).replace(/\//g, "\\");
+  const root = String(STATE.root).replace(/\//g, "\\").replace(/\\+$/, "");
+  if (path.toLowerCase() === root.toLowerCase()) return ".";
+  if (path.toLowerCase().startsWith(root.toLowerCase() + "\\")) {
+    return path.slice(root.length + 1);
+  }
+  return p;
+}
+
+function applyLang() {  const lang = (STATE && STATE.lang) || "en";
+  document.documentElement.lang = lang;
+  $("lang").value = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.textContent = tr(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => {
+    el.title = tr(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    el.placeholder = tr(el.dataset.i18nPlaceholder);
+  });
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function setStatus(msg, kind) {
+  const el = $("status");
+  el.textContent = msg || "";
+  el.className = kind === "bad" ? "bad" : (kind === "ok" ? "ok" : "");
+}
+
+function setBusy(on) {
+  busy = on;
+  document.querySelectorAll("button").forEach(b => { b.disabled = on; });
+  if (on) setStatus(tr("working"));
+}
+
+function fusionSend(action, data) {
+  // Serialize calls: Fusion does not like overlapping palette requests and
+  // can answer one of them with an empty string.
+  const payload = JSON.stringify(data || {});
+  const run = () => adsk.fusionSendData(action, payload);
+  const p = sendChain.then(run, run);
+  sendChain = p.then(() => {}, () => {});
+  return p;
+}
+
+function parseResponse(raw) {
+  if (typeof raw !== "string" || !raw.trim()) {
+    return { ok: false, error: tr("empty_response") };
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return { ok: false, error: tr("bad_response") + String(raw).slice(0, 200) };
+  }
+}
+
+async function call(action, data, okText) {
+  if (busy) return null;
+  setBusy(true);
+  try {
+    let res = parseResponse(await fusionSend(action, data));
+    if (!res.ok && action === "state") {
+      res = parseResponse(await fusionSend(action, data)); // one retry
+    }
+    if (!res.ok) {
+      const lines = String(res.error || "").trim().split("\n");
+      setStatus(lines[lines.length - 1] || tr("error_prefix"), "bad");
+      return null;
+    }
+    render(res.state);
+    setStatus(okText || res.state.message || tr("ready"), "ok");
+    return res.state;
+  } catch (e) {
+    setStatus(tr("error_prefix") + e, "bad");
+    return null;
+  } finally {
+    setBusy(false);
+  }
+}
+
+function render(st) {
+  STATE = st;
+  applyLang();
+  lastStamp = stampOf(st);
+  $("ver").textContent = "Fusion " + (st.version || "");
+  const shownRoot = (st.root_raw && !isAbsolutePath(st.root_raw))
+    ? st.root_raw : (st.root || "");
+  if (document.activeElement !== $("rootPath")) $("rootPath").value = shownRoot;
+  $("autoStl").checked = !!st.settings.auto_stl_on_save;
+  $("takeover").checked = !!st.settings.take_over_save;
+  $("openOnStart").checked = !!st.settings.open_palette_on_startup;
+  $("startLocal").checked = !!st.settings.start_with_local_design;
+
+  const cur = st.current;
+  if (cur) {
+    $("docName").textContent = cur.name + (cur.is_modified ? " *" : "");
+    $("docPath").textContent = cur.path ? relToRoot(cur.path) : tr("not_saved");
+  } else {
+    $("docName").textContent = tr("no_active_doc");
+    $("docPath").textContent = tr("create_hint");
+  }
+
+  if (!selectedFolder) {
+    if (cur && cur.path) selectedFolder = dirOf(cur.path);
+    else if (st.root) selectedFolder = st.root;
+  }
+  $("selFolder").textContent = tr("folder_prefix")
+    + relToRoot(selectedFolder || st.root);
+
+  // Show the first level of project folders expanded, so F3D/STL/STEP rows
+  // are visible right away. Only once; later expand/collapse is user's.
+  if (!autoExpanded && st.tree) {
+    (st.tree.dirs || []).forEach(d => expanded.add(d.path));
+    autoExpanded = true;
+  }
+
+  renderTree(st);
+}
+
+function renderTree(st) {
+  const host = $("tree");
+  host.innerHTML = "";
+  if (!st.root_exists || !st.tree) {
+    host.innerHTML = '<div class="empty">' + esc(tr("root_missing")) + "</div>";
+    return;
+  }
+  host.appendChild(nodeEl(st.tree, true));
+  if (!st.tree.dirs.length && !st.tree.files.length) {
+    host.appendChild(Object.assign(document.createElement("div"),
+      { className: "empty", textContent: tr("empty_tree") }));
+  }
+}
+
+function nodeEl(node, isRoot) {
+  const frag = document.createDocumentFragment();
+
+  if (!isRoot) {
+    const det = document.createElement("details");
+    const opened = expanded.has(node.path);
+    if (opened) det.open = true;
+    det.addEventListener("toggle", () => {
+      if (det.open) expanded.add(node.path); else expanded.delete(node.path);
+    });
+    const sum = document.createElement("summary");
+    if (selectedFolder === node.path) sum.className = "sel";
+    sum.innerHTML = '<span class="arrow">' + (det.open ? "▾" : "▸") + "</span>" +
+      "📁 " + esc(node.name);
+    sum.title = node.path;
+    sum.addEventListener("click", (ev) => {
+      selectedFolder = node.path;
+      $("selFolder").textContent = tr("folder_prefix") + relToRoot(node.path);
+      document.querySelectorAll("summary.sel, .file.sel")
+        .forEach(e => e.classList.remove("sel"));
+      sum.classList.add("sel");
+    });
+    det.appendChild(sum);
+    const kids = document.createElement("div");
+    kids.className = "children";
+    node.dirs.forEach(d => kids.appendChild(nodeEl(d, false)));
+    node.files.forEach(f => kids.appendChild(fileEl(f)));
+    det.appendChild(kids);
+    frag.appendChild(det);
+  } else {
+    node.dirs.forEach(d => frag.appendChild(nodeEl(d, false)));
+    node.files.forEach(f => frag.appendChild(fileEl(f)));
+  }
+  return frag;
+}
+
+function fileEl(f) {
+  const kind = f.kind || "f3d";
+  const row = document.createElement("div");
+  row.className = "file" + (selectedFile === f.path ? " sel" : "");
+  row.title = f.path;
+  row.innerHTML =
+    '<span class="badge ' + kind + '">' + kind.toUpperCase() + "</span>" +
+    '<span class="fname">' + esc(f.name) + "</span>" +
+    '<span class="mtime">' + esc(f.mtime) + "</span>";
+  row.addEventListener("click", () => {
+    selectedFile = f.path;
+    document.querySelectorAll(".file.sel").forEach(e => e.classList.remove("sel"));
+    row.classList.add("sel");
+  });
+  row.addEventListener("dblclick", () => {
+    if (kind === "f3d") {
+      openFile(f);
+    } else {
+      call("reveal", { path: f.path }, tr("revealed") + ": " + f.name);
+    }
+  });
+  row.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    call("reveal", { path: f.path });
+  });
+  return row;
+}
+
+function openFile(f) {
+  call("open", { path: f.path }, tr("opening") + " " + f.base + "…");
+}
+
+function commonFolder() {
+  return selectedFolder || (STATE && STATE.root) || "";
+}
+
+function newName() {
+  const n = $("nameInput").value.trim();
+  if (!n) { setStatus(tr("name_required"), "bad"); return null; }
+  return n;
+}
+
+// ---- actions
+
+$("applyRoot").addEventListener("click", () => {
+  call("set_root", { path: $("rootPath").value.trim() }, "");
+  selectedFolder = null;
+});
+
+$("refresh").addEventListener("click", () => call("state", {}, tr("refreshed")));
+
+$("openRoot").addEventListener("click", () => {
+  call("reveal", { path: (STATE && STATE.root) || $("rootPath").value.trim() });
+});
+
+$("save").addEventListener("click", () => call("save", {}, ""));
+
+$("saveNative").addEventListener("click", () => call("save_native", {}, ""));
+
+$("saveAs").addEventListener("click", () => {
+  const n = $("nameInput").value.trim() ||
+    (STATE && STATE.current && STATE.current.name) || "";
+  call("save_as", { folder: commonFolder(), name: n }, "");
+});
+
+$("stl").addEventListener("click", () => call("export_stl", {}, ""));
+
+$("fork").addEventListener("click", () => call("fork", {}, ""));
+
+$("backup").addEventListener("click", () => call("backup",
+  { folder: commonFolder() }, ""));
+
+$("reveal").addEventListener("click", () => {
+  const p = (STATE && STATE.current && STATE.current.path) || commonFolder();
+  call("reveal", { path: p }, "");
+});
+
+$("newProject").addEventListener("click", () => {
+  const n = newName();
+  if (!n) return;
+  call("new", { folder: commonFolder(), name: n }, "");
+  $("nameInput").value = "";
+});
+
+$("newFolder").addEventListener("click", () => {
+  const n = newName();
+  if (!n) return;
+  call("new_folder", { parent: commonFolder(), name: n }, "");
+  $("nameInput").value = "";
+});
+
+$("autoStl").addEventListener("change", (e) => {
+  call("set_setting", { key: "auto_stl_on_save", value: e.target.checked }, "");
+});
+$("takeover").addEventListener("change", (e) => {
+  call("set_setting", { key: "take_over_save", value: e.target.checked }, "");
+});
+$("openOnStart").addEventListener("change", (e) => {
+  call("set_setting", { key: "open_palette_on_startup", value: e.target.checked }, "");
+});
+$("startLocal").addEventListener("change", (e) => {
+  call("set_setting", { key: "start_with_local_design", value: e.target.checked }, "");
+});
+
+$("lang").addEventListener("change", (e) => {
+  const lang = e.target.value;
+  if (STATE) { STATE.lang = lang; applyLang(); }
+  call("set_setting", { key: "ui_language", value: lang }, "");
+});
+
+// Python -> JS
+window.fusionJavaScriptHandler = {
+  handle: function (action, data) {
+    try {
+      if (action === "state") {
+        const st = JSON.parse(data);
+        render(st);
+        setStatus(st.message || tr("refreshed"), "ok");
+      } else if (action === "toast") {
+        setStatus(data);
+      }
+    } catch (e) {
+      console.log(e);
+    }
+    return "OK";
+  }
+};
+
+// initial load (the adsk bridge may be injected slightly after the page)
+let bootTries = 0;
+function boot() {
+  if (window.adsk && adsk.fusionSendData) {
+    loadState(0);
+  } else if (bootTries++ < 30) {
+    setTimeout(boot, 100);
+  } else {
+    setStatus(tr("no_connection"), "bad");
+  }
+}
+
+async function loadState(attempt) {
+  attempt = attempt || 0;
+  let res;
+  try {
+    res = parseResponse(await fusionSend("state", {}));
+  } catch (e) {
+    res = { ok: false, error: String(e) };
+  }
+  if (res.ok) {
+    render(res.state);
+    setStatus(res.state.message || tr("ready"), "ok");
+    return;
+  }
+  // The webview bridge can answer with an empty string right after loading.
+  if (attempt < 8) {
+    setTimeout(() => loadState(attempt + 1), 400 + attempt * 300);
+  } else {
+    setStatus(res.error || tr("no_response"), "bad");
+  }
+}
+
+boot();
+
+// Fusion does not always deliver sendInfoToHTML while the page is loading,
+// so poll the state; render() is skipped when nothing changed.
+function stampOf(st) {
+  return JSON.stringify([st.lang, st.root, st.current, st.documents, st.tree, st.settings]);
+}
+
+async function silentState() {
+  if (pollBusy || busy || !window.adsk) return;
+  pollBusy = true;
+  try {
+    const res = parseResponse(await fusionSend("state", {}));
+    if (res.ok && stampOf(res.state) !== lastStamp) render(res.state);
+  } catch (e) { /* palette is closing */ } finally {
+    pollBusy = false;
+  }
+}
+
+setInterval(silentState, 3000);
+
+</script>
+</body>
+</html>

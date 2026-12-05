@@ -1,0 +1,12 @@
+{
+	"autodeskProduct":	"Fusion",
+	"type":	"addin",
+	"author":	"OpenCode",
+	"description":	{
+		"":	"Offline project manager: local folders, .f3d open/save, optional STL, native Ctrl+S binding, forks and ZIP backups."
+	},
+	"version":	"1.1.0",
+	"runOnStartup":	true,
+	"supportedOS":	"windows",
+	"editEnabled":	true
+}
