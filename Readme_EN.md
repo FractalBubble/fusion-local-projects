@@ -2,7 +2,7 @@
 
 **Русская версия → [README.md](README.md)**
 
-Version **1.1.0** · Tested with Fusion **2703.1.20** (Windows) ·
+Version **1.2.0** · Tested with Fusion **2703.1.20** (Windows) ·
 [Download](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
 
 An add-in for Autodesk Fusion 360 that replaces the cloud hub with a plain folder
@@ -13,7 +13,7 @@ on disk. Built for offline, air-gapped and portable setups: create, open and sav
 
 ## Features
 
-- Local `.f3d` save/export (optional `.stl`), no Autodesk cloud required.
+- Local `.f3d` save/export (optional `.stl` for FDM and `.stp` for CAD exchange), no Autodesk cloud required.
 - **Save**, **Save as…**, and native **f3d** binding — after binding, native
   **Ctrl+S** works.
 - Recursive project tree; every file (F3D/STL/STEP) is shown on its own row.
@@ -31,7 +31,7 @@ on disk. Built for offline, air-gapped and portable setups: create, open and sav
 
 ## Installation
 
-1. Download `LocalProjects-1.1.0.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
+1. Download `LocalProjects-1.2.0.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
    unpack it.
 2. Close Fusion.
 3. Copy the `LocalProjects` folder into the add-ins folder:
@@ -52,7 +52,7 @@ quick-access toolbar, so the button lives in the ribbon.
 
 | Button | Action |
 | --- | --- |
-| **Save** | Writes `.f3d` to the current project path; also `.stl` if enabled. |
+| **Save** | Writes `.f3d` to the current project path; also `.stl` and/or `.stp` if enabled. |
 | **Save as…** | Sets folder/name, renames the document, writes `.f3d` (+ STL). |
 | **f3d** | Native Fusion save to the known project path; binds the document, native **Ctrl+S** works afterwards. |
 | **Export STL** | Separate STL export next to the `.f3d`. |
@@ -67,6 +67,10 @@ different file: **Save as…** first, then **f3d**.
 - **New project** creates a document and an `.f3d` in the selected folder.
 - **Fork** keeps the previous version; **ZIP backup** stores the whole project
   folder in `<projects root>\_backups`.
+- Two checkboxes in the side panel — **STL next to F3D** and **STEP (.stp) next to
+  F3D** — enable extra export on every save: the Save button, intercepted Ctrl+S,
+  Save as… and fork. They are independent; a failed export does not cancel the
+  `.f3d` save and is reported in the status bar.
 - Settings live in `settings.json` next to the installed add-in; see
   `settings.example.json`.
 
