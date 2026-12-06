@@ -6,6 +6,7 @@
 #   * recursive scan of folders and .f3d files
 #   * open .f3d into Fusion, create new designs, save current design as .f3d
 #   * optional STL export next to the F3D (FDM workflow)
+#   * optional STEP (.stp) export next to the F3D (CAD exchange)
 #   * Ctrl+S is intercepted: the cloud save is cancelled and the document is
 #     exported to its local .f3d path instead
 #
@@ -44,6 +45,7 @@ ATTR_PATH = 'localPath'
 DEFAULTS = {
     'projects_root': DEFAULT_ROOT,
     'auto_stl_on_save': True,
+    'auto_step_on_save': False,
     'take_over_save': True,
     'open_palette_on_startup': True,
     'start_with_local_design': True,
@@ -54,8 +56,8 @@ DEFAULTS = {
 I18N = {
     'en': {
         'saved': 'Saved: {path}',
-        'saved_stl': 'Saved: {path} (+STL)',
-        'saved_stl_err': 'Saved: {path} [STL: {err}]',
+        'saved_extra': 'Saved: {path} (+{extra})',
+        'saved_err': 'Saved: {path} [export failed: {err}]',
         'fork_done': 'Fork: {name}',
         'backup_done': 'Backup: {name} ({count} files)',
         'folder_created': 'Folder created: {path}',
@@ -84,8 +86,8 @@ I18N = {
     },
     'ru': {
         'saved': 'Сохранено: {path}',
-        'saved_stl': 'Сохранено: {path} (+STL)',
-        'saved_stl_err': 'Сохранено: {path} [STL: {err}]',
+        'saved_extra': 'Сохранено: {path} (+{extra})',
+        'saved_err': 'Сохранено: {path} [ошибка экспорта: {err}]',
         'fork_done': 'Форк: {name}',
         'backup_done': 'Бэкап: {name} ({count} файлов)',
         'folder_created': 'Папка создана: {path}',
@@ -360,9 +362,43 @@ def _export_stl(doc, path):
     return path
 
 
-def _save_doc(doc, path=None, also_stl=None):
+def _export_step(doc, path):
+    design = _design_of(doc)
+    if design is None:
+        raise RuntimeError(_t('not_design'))
+    if design.rootComponent.bRepBodies.count == 0:
+        raise RuntimeError(_t('no_bodies'))
+    path = os.path.abspath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    em = design.exportManager
+    em.execute(em.createSTEPExportOptions(path, design))
+    return path
+
+
+def _export_labels(res):
+    """Names of the extra formats that were written / have failed."""
+    done = [lbl for key, lbl in (('stl', 'STL'), ('step', 'STEP'))
+            if res.get(key)]
+    failed = [lbl + ': ' + str(res[key + '_error'])
+              for key, lbl in (('stl', 'STL'), ('step', 'STEP'))
+              if res.get(key + '_error')]
+    return done, failed
+
+
+def _save_message(res):
+    done, failed = _export_labels(res)
+    if failed:
+        return _t('saved_err', path=res['path'], err='; '.join(failed))
+    if done:
+        return _t('saved_extra', path=res['path'], extra=', '.join(done))
+    return _t('saved', path=res['path'])
+
+
+def _save_doc(doc, path=None, also_stl=None, also_step=None):
     if also_stl is None:
         also_stl = bool(_state['settings'].get('auto_stl_on_save'))
+    if also_step is None:
+        also_step = bool(_state['settings'].get('auto_step_on_save'))
     path = path or _doc_path(doc)
     if not path:
         path = os.path.join(_projects_root(),
@@ -373,14 +409,20 @@ def _save_doc(doc, path=None, also_stl=None):
         doc.name = os.path.splitext(os.path.basename(path))[0]
     except Exception:
         pass
-    stl = None
-    stl_error = None
+    base = os.path.splitext(path)[0]
+    res = {'path': path, 'stl': None, 'stl_error': None,
+           'step': None, 'step_error': None}
     if also_stl:
         try:
-            stl = _export_stl(doc, os.path.splitext(path)[0] + '.stl')
+            res['stl'] = _export_stl(doc, base + '.stl')
         except Exception as exc:
-            stl_error = str(exc)
-    return {'path': path, 'stl': stl, 'stl_error': stl_error}
+            res['stl_error'] = str(exc)
+    if also_step:
+        try:
+            res['step'] = _export_step(doc, base + '.stp')
+        except Exception as exc:
+            res['step_error'] = str(exc)
+    return res
 
 
 def _drive_native_save(target):
@@ -773,7 +815,7 @@ def _action(name, data):
             value = str(data.get('value') or 'en').lower()
             settings['ui_language'] = value if value in I18N else 'en'
             _save_settings()
-        elif key in ('auto_stl_on_save', 'take_over_save',
+        elif key in ('auto_stl_on_save', 'auto_step_on_save', 'take_over_save',
                      'open_palette_on_startup', 'start_with_local_design'):
             settings[key] = bool(data.get('value'))
             _save_settings()
@@ -817,14 +859,7 @@ def _action(name, data):
                 raise RuntimeError(_t('choose_file_name'))
             path = os.path.join(folder, fname + '.f3d')
             res = _save_doc(doc, path)
-        if res.get('stl_error'):
-            msg = _t('saved_stl_err', path=res['path'],
-                     err=res['stl_error'])
-        elif res.get('stl'):
-            msg = _t('saved_stl', path=res['path'])
-        else:
-            msg = _t('saved', path=res['path'])
-        return _payload(msg)
+        return _payload(_save_message(res))
 
     if name == 'save_native':
         # Native Fusion save that binds the document to its project .f3d.
@@ -869,8 +904,11 @@ def _action(name, data):
             pass
         _set_doc_path(doc, new_path)
         msg = _t('fork_done', name=os.path.basename(new_path))
-        if res.get('stl'):
-            msg += ' (+STL)'
+        done, failed = _export_labels(res)
+        if done:
+            msg += ' (+%s)' % ', '.join(done)
+        if failed:
+            msg += ' [%s]' % '; '.join(failed)
         return _payload(msg)
 
     if name == 'backup':
@@ -983,7 +1021,7 @@ class _SavingHandler(adsk.core.DocumentEventHandler):
             args.cancelReason = 'Local Projects: %s' % path
             res = _save_doc(doc, path)
             _log('saving intercepted -> %s' % res['path'])
-            _push_state(_t('saved', path=res['path']))
+            _push_state(_save_message(res))
         except Exception:
             _log('saving handler failed:\n' + traceback.format_exc())
 
