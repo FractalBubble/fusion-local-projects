@@ -140,7 +140,7 @@
     </div>
   </div>
   <div class="btns">
-    <button id="save" class="primary btn-icon" data-i18n-title="save_title" title="Save .f3d (+ STL) to the project folder" aria-label="Save">
+    <button id="save" class="primary btn-icon" data-i18n-title="save_title" title="Save .f3d (+ STL/STEP) to the project folder" aria-label="Save">
       <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M15 1H1V12L4 15H15V1ZM11 14H10V11H6V14H5V10H11V14ZM12 7H4V2H5V6H11V2H12V7Z"/></svg>
     </button>
     <button id="saveAs" data-i18n="save_as" data-i18n-title="save_as_title" title="Save .f3d to another folder or under another name">Save as…</button>
@@ -182,6 +182,7 @@
     <div class="path" id="selFolder"></div>
     <div style="border-top:1px solid var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
       <label class="check"><input type="checkbox" id="autoStl"> <span data-i18n="chk_stl">STL next to F3D on save</span></label>
+      <label class="check"><input type="checkbox" id="autoStep"> <span data-i18n="chk_step">STEP (.stp) next to F3D on save</span></label>
       <label class="check"><input type="checkbox" id="takeover"> <span data-i18n="chk_cloud">Block cloud saves (local export)</span></label>
       <label class="check"><input type="checkbox" id="openOnStart"> <span data-i18n="chk_palette">Open palette on startup</span></label>
       <label class="check"><input type="checkbox" id="startLocal"> <span data-i18n="chk_start">Start with a local document (instead of Home)</span></label>
@@ -215,14 +216,14 @@ const I18N = {
     no_active_doc: "No active document",
     not_saved: "not saved to a local file",
     create_hint: "Create a project or open an .f3d from the tree",
-    save_title: "Save .f3d (+ STL) to the project folder",
+    save_title: "Save .f3d (+ STL/STEP) to the project folder",
     save_as: "Save as…",
     save_as_title: "Save .f3d to another folder or under another name",
     link_title: "Save the document to its project .f3d file (native Fusion save). Ctrl+S works afterwards",
     stl: "Export STL",
     stl_title: "Export STL next to F3D",
     fork_title: "Fork: save the current state as a new version (v2, v3…). The original file stays; work continues in the fork",
-    backup_title: "ZIP backup of the project folder to _backups (F3D, STL, screenshots, scripts)",
+    backup_title: "ZIP backup of the project folder to _backups (F3D, STL/STEP, screenshots, scripts)",
     reveal_title: "Show in explorer",
     hint: "Ctrl+S works after f3d — it saves the document to the project .f3d and binds it.",
     projects: "Projects",
@@ -232,6 +233,7 @@ const I18N = {
     new_folder: "New folder",
     folder_prefix: "Folder: ",
     chk_stl: "STL next to F3D on save",
+    chk_step: "STEP (.stp) next to F3D on save",
     chk_cloud: "Block cloud saves (local export)",
     chk_palette: "Open palette on startup",
     chk_start: "Start with a local document (instead of Home)",
@@ -259,14 +261,14 @@ const I18N = {
     no_active_doc: "Нет активного документа",
     not_saved: "не сохранён в локальную папку",
     create_hint: "Создайте проект или откройте .f3d из дерева",
-    save_title: "Сохранить .f3d (+ STL) в папку проекта",
+    save_title: "Сохранить .f3d (+ STL/STEP) в папку проекта",
     save_as: "Сохранить как…",
     save_as_title: "Сохранить .f3d в другую папку или под другим именем",
     link_title: "Сохранить документ в его файл .f3d (родное сохранение Fusion). После этого Ctrl+S работает",
     stl: "Экспорт STL",
     stl_title: "Экспортировать STL рядом с F3D",
     fork_title: "Форк: сохранить текущее состояние как новую версию (v2, v3…). Оригинальный файл остаётся, работа продолжается в форке",
-    backup_title: "ZIP-бэкап папки проекта в _backups (F3D, STL, скриншоты, скрипты)",
+    backup_title: "ZIP-бэкап папки проекта в _backups (F3D, STL/STEP, скриншоты, скрипты)",
     reveal_title: "Показать в проводнике",
     hint: "Ctrl+S работает после f3d — документ сохраняется в свой .f3d и привязывается к нему.",
     projects: "Проекты",
@@ -276,6 +278,7 @@ const I18N = {
     new_folder: "Новая папка",
     folder_prefix: "Папка: ",
     chk_stl: "STL рядом с F3D при сохранении",
+    chk_step: "STEP (.stp) рядом с F3D при сохранении",
     chk_cloud: "Блокировать облачные сохранения (экспорт локально)",
     chk_palette: "Открывать панель при старте",
     chk_start: "Стартовать с локального документа (вместо Home)",
@@ -415,6 +418,7 @@ function render(st) {
     ? st.root_raw : (st.root || "");
   if (document.activeElement !== $("rootPath")) $("rootPath").value = shownRoot;
   $("autoStl").checked = !!st.settings.auto_stl_on_save;
+  $("autoStep").checked = !!st.settings.auto_step_on_save;
   $("takeover").checked = !!st.settings.take_over_save;
   $("openOnStart").checked = !!st.settings.open_palette_on_startup;
   $("startLocal").checked = !!st.settings.start_with_local_design;
@@ -588,6 +592,9 @@ $("newFolder").addEventListener("click", () => {
 
 $("autoStl").addEventListener("change", (e) => {
   call("set_setting", { key: "auto_stl_on_save", value: e.target.checked }, "");
+});
+$("autoStep").addEventListener("change", (e) => {
+  call("set_setting", { key: "auto_step_on_save", value: e.target.checked }, "");
 });
 $("takeover").addEventListener("change", (e) => {
   call("set_setting", { key: "take_over_save", value: e.target.checked }, "");
