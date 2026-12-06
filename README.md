@@ -1,87 +1,181 @@
-# Local Projects — offline project manager for Autodesk Fusion
+# Local Projects — локальный менеджер проектов для Autodesk Fusion (офлайн)
 
-An add-in for Autodesk Fusion 360 that replaces the cloud hub with a plain folder
-on disk. Built for offline, air-gapped and portable setups: create, open and save
-`.f3d` locally, export `.stl` for FDM, keep versions with forks and ZIP backups.
+**English version → [Readme_EN.md](Readme_EN.md)**
 
-![Local Projects palette](docs/screenshot_en.png)
+Версия **1.1.0** · Проверено на Fusion **2703.1.20** (Windows) ·
+[Готовый архив](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
 
-## Features
+![Палитра Local Projects](docs/screenshot_ru.png)
 
-- Local `.f3d` save/export (optional `.stl`), no Autodesk cloud required.
-- **Save**, **Save as…**, and native **f3d** binding — after binding, native
-  **Ctrl+S** works.
-- Recursive project tree; every file (F3D/STL/STEP) is shown on its own row.
-- New project/folder, open by double-click, reveal in Explorer, rescan.
-- **Fork**: `<name>_v2.f3d`, `_v3`… while the original stays untouched.
-- **ZIP backup** of the project folder to `_backups`.
-- **EN/RU** UI (English by default), independent of Fusion's locale.
-- Portable relative paths: a relative projects root resolves from the portable
-  Fusion folder.
+## Зачем это
 
-## Requirements
+Fusion без интернета не может нормально работать с проектами через хаб: «New Design»
+требует облако, `Save` падает или висит, а выбор папки для сохранения ведёт в
+облачный браузер. Аддон **Local Projects** заменяет это обычной папкой на диске:
 
-- Autodesk Fusion 360 (tested with **2703.1.20**), Windows.
-- Python is embedded in Fusion; nothing else to install.
+- открывает и сохраняет `.f3d` без хаба;
+- экспортирует `.stl` для FDM-печати;
+- показывает дерево проектов и файлов;
+- делает форки версий и ZIP-бэкапы;
+- после привязки к файлу включает нативный **Ctrl+S**.
 
-## Installation
+Аддон **не использует** Data/hub API (в офлайне он зависает на минуты и блокирует
+Fusion). Вся работа — с файлами на диске.
 
-1. Close Fusion.
-2. Copy the `LocalProjects` folder into the add-ins folder:
-   - portable build:  
+## Требования
+
+- Autodesk Fusion 360 (проверено на 2703.1.20), Windows.
+- Права на запись в папку `AddIns` и в папку проектов.
+- Ничего дополнительно ставить не нужно: Python уже встроен в Fusion.
+
+## Установка
+
+1. Скачайте `LocalProjects-1.1.0.zip` из [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) и
+   распакуйте.
+2. Закройте Fusion.
+3. Скопируйте папку `LocalProjects` **целиком** в папку аддонов:
+   - портативная сборка:  
      `<FusionPortable>\PortableData\Roaming\Autodesk\Autodesk Fusion 360\API\AddIns\`
-   - regular install:  
+   - обычная установка:  
      `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\`
-3. Start Fusion. The add-in runs on startup (`runOnStartup: true`), creates an
-   empty local design instead of the cloud Home page and opens the palette.
-4. If the palette does not appear: `Tools → Scripts and Add-Ins → Add-Ins →
-   Local Projects → Run`.
+4. В итоге должно быть:  
+   `...\API\AddIns\LocalProjects\LocalProjects.manifest`  
+   `...\API\AddIns\LocalProjects\LocalProjects.py`  
+   `...\API\AddIns\LocalProjects\palette.html`  
+   `...\API\AddIns\LocalProjects\icons\`
+5. Запустите Fusion. Аддон стартует сам (`runOnStartup: true`):
+   создаёт пустой локальный документ вместо облачного Home и открывает палитру
+   **Local Projects**.
+6. Если палитра не появилась: `Tools → Scripts and Add-Ins → Add-Ins →
+   Local Projects → Run` и включите «Run on Startup».
 
-Launcher button: **SOLID → LOCAL** at the end of the ribbon; the same button is
-duplicated at the end of **UTILITIES**. Fusion API does not expose the
-quick-access toolbar, so the button lives in the ribbon.
+Кнопка вызова: вкладка **SOLID → панель LOCAL** в конце ленты. Такая же кнопка
+продублирована в конце вкладки **UTILITIES**. Панель быстрого доступа (рядом с
+дискетой) Fusion API не отдаёт, поэтому кнопка размещена в ленте.
 
-## Saving
+## Первый запуск
 
-| Button | Action |
+- Папка проектов по умолчанию: **`projects`** — относительно корня портативного
+  Fusion (рядом с папкой `FusionPortable`). Для обычной установки укажите
+  абсолютный путь.
+- Её можно изменить в поле «Папка хранения проектов» → «Применить».
+- Путь может быть абсолютным или **относительным** — относительный считается от
+  корня портативного Fusion (там, где `PortableData`).
+- Язык интерфейса: **EN по умолчанию**, переключатель **EN / RU** в шапке палитры
+  (после версии Fusion). Выбор применяется сразу и сохраняется.
+
+## Основное: сохранение
+
+| Кнопка | Что делает |
 | --- | --- |
-| **Save** | Writes `.f3d` to the current project path; also `.stl` if enabled. |
-| **Save as…** | Sets folder/name, renames the document, writes `.f3d` (+ STL). |
-| **f3d** | Native Fusion save to the known project path; binds the document, native **Ctrl+S** works afterwards. |
-| **Export STL** | Separate STL export next to the `.f3d`. |
+| **💾 Сохранить** | Пишет `.f3d` по текущему пути проекта; при включённой опции — ещё и `.stl`. Работает всегда, без хаба. |
+| **Сохранить как…** | Задаёт папку и имя, переименовывает документ и пишет `.f3d` (+ STL). |
+| **f3d** (иконка связи) | Родное сохранение Fusion в **уже известный путь проекта** и привязка документа к файлу. После этого **Ctrl+S работает нативно**. |
+| **Экспорт STL** | Отдельный экспорт STL рядом с `.f3d`. |
 
-Fusion does not report which file its native dialog saved to, so the add-in
-pre-fills the known project path; no manual file selection is needed. To target a
-different file: **Save as…** first, then **f3d**.
+Важные детали:
 
-## Projects and extras
+- Fusion не сообщает, в какой файл сохранил его родной диалог, поэтому **f3d**
+  сохраняет в путь, который аддон уже знает (из «Сохранить как…» или текущего
+  проекта). Диалог Fusion на секунду появляется, но заполняется автоматически.
+- Если нужен другой файл: сначала **Сохранить как…** (задаёт путь и переименовывает
+  документ), затем **f3d** — привязка к новому файлу.
+- До привязки родной `Ctrl+S` Fusion отклоняет (у документа нет файла). Аддон
+  блокирует облачные сохранения и заменяет их локальным экспортом.
 
-- The project tree shows folders and files; double-click an F3D to open it.
-- **New project** creates a document and an `.f3d` in the selected folder.
-- **Fork** keeps the previous version; **ZIP backup** stores the whole project
-  folder in `<projects root>\_backups`.
-- Settings live in `settings.json` next to the installed add-in; see
-  `settings.example.json`.
+## Проекты
 
-## Compatibility and limitations
+- Дерево рекурсивно показывает папки и **каждый файл отдельной строкой**
+  (F3D / STL / STEP) с датой изменения.
+- Двойной клик по F3D — открыть; по STL/STEP — показать в проводнике.
+- **Новый проект** — создаёт документ и сразу `.f3d` в выбранной папке.
+- **Новая папка** — создаёт папку в выбранной.
+- Кнопка **…** — открыть корень в проводнике; **⟳** — пересканировать.
 
-- Written against the public Fusion API; tested with Fusion 2703.1.20 on Windows.
-- An `.f3d` created by a newer Fusion version may not open in older builds; use
-  STEP/STL for exchange.
-- Fusion's Data/hub API is not used; offline it blocks the main thread for
-  minutes.
-- Do not rely on Fusion autosave/recovery; save explicitly (buttons, fork, ZIP).
+## Дополнительные возможности
 
-## Disclaimer
+- **Форк** (иконка с тремя узлами): сохраняет текущее состояние как
+  `<имя>_v2.f3d` (затем `_v3`, `_v4`…), **оригинал остаётся**; документ продолжает
+  работу в форке. STL создаётся при включённой опции.
+- **ZIP-бэкап** (иконка архива): папка проекта пакуется в
+  `<корень проектов>\_backups\<папка>_<дата-время>.zip` — F3D, STL, скриншоты,
+  скрипты; служебные папки и скрытые файлы исключаются.
+- **Стартовать с локального документа** — вместо облачного Home при запуске.
+- **Блокировать облачные сохранения** — перехват и локальный экспорт.
+- **Портативные пути**: относительный `projects_root` разрешается от корня
+  `FusionPortable`; пути документов внутри корня хранятся относительными. Перенос
+  папки `FusionPortable` не ломает аддон; при относительном корне проекты
+  переезжают вместе с ним.
+- Язык **EN/RU** независимо от языка Fusion.
 
-Not affiliated with Autodesk. Autodesk and Fusion are trademarks of Autodesk,
-Inc. No Autodesk code or assets are included (all icons are original). Use at your
-own risk; make sure your use complies with your Fusion license.
+## Настройки
 
-## License
+Файл `settings.json` создаётся рядом с установленным аддоном при первом изменении
+настроек. Пример — в `settings.example.json`.
 
-MIT — see [LICENSE](LICENSE).
+```json
+{
+  "projects_root": "projects",
+  "auto_stl_on_save": true,
+  "take_over_save": true,
+  "open_palette_on_startup": true,
+  "start_with_local_design": true,
+  "max_scan_depth": 6,
+  "ui_language": "en"
+}
+```
 
-## Русский
+- `projects_root` — папка проектов (абсолютная, `~/...` или относительная).
+- `auto_stl_on_save` — экспортировать STL вместе с F3D.
+- `take_over_save` — блокировать облачные сохранения и сохранять локально.
+- `open_palette_on_startup` — открывать палитру при старте.
+- `start_with_local_design` — создавать локальный документ вместо Home.
+- `max_scan_depth` — глубина обхода дерева папок.
+- `ui_language` — `en` или `ru`.
 
-См. [Readme_RU.md](Readme_RU.md).
+## Диагностика
+
+- **Палитра не открывается**: Fusion показывает её только при открытом документе.
+  Включите «Стартовать с локального документа» или откройте/создайте документ,
+  затем нажмите LOCAL (SOLID или UTILITIES).
+- **Лог**: `LocalProjects.log` рядом с установленным аддоном.
+- **Модальные окна Fusion** (сохранение, ошибки, «Recovered Documents») блокируют
+  палитру и аддон — закройте диалог и повторите.
+- **f3d не привязался**: если файл занят другой программой, привязка отменяется
+  (см. лог). Освободите файл и повторите.
+- **Файл из более новой версии Fusion** может не открыться. Используйте STEP/STL
+  или сохраните его в совместимой версии.
+- Не полагайтесь на автосохранение/Recovery Fusion — сохраняйте кнопками, форком
+  или ZIP-бэкапом.
+
+## Удаление
+
+`Tools → Scripts and Add-Ins → Add-Ins → Local Projects → Stop`, затем удалите
+папку `LocalProjects` из `AddIns`. Проекты в папке проектов не затрагиваются.
+
+## Совместимость и ограничения
+
+- Написано на публичном Fusion API; проверено на Fusion 2703.1.20, Windows.
+- `.f3d` из более новой версии Fusion может не открыться в старых сборках —
+  для обмена используйте STEP/STL.
+- Data/hub API не используется; в офлайне он блокирует главный поток на минуты.
+- Не полагайтесь на автосохранение и Recovery Fusion — сохраняйте явно.
+
+## Дисклеймер
+
+Проект не связан с Autodesk. Autodesk и Fusion — товарные знаки Autodesk, Inc.
+Код и ассеты Autodesk не используются (все иконки оригинальные). Используйте на
+свой риск; убедитесь, что применение соответствует вашей лицензии Fusion.
+
+## Файлы в репозитории
+
+- `LocalProjects/` — сам аддон (манифест, Python, палитра, иконки)
+- `README.md` — эта инструкция (RU)
+- `Readme_EN.md` — английская версия (EN)
+- `LICENSE` — MIT
+- `settings.example.json` — пример настроек
+- `docs/screenshot_ru.png`, `docs/screenshot_en.png` — вид палитры
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
