@@ -1,0 +1,99 @@
+# Local Projects — offline project manager for Autodesk Fusion
+
+**Русская версия → [README.md](README.md)**
+
+Version **1.1.0** · Tested with Fusion **2703.1.20** (Windows) ·
+[Download](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
+
+An add-in for Autodesk Fusion 360 that replaces the cloud hub with a plain folder
+on disk. Built for offline, air-gapped and portable setups: create, open and save
+`.f3d` locally, export `.stl` for FDM, keep versions with forks and ZIP backups.
+
+![Local Projects palette](docs/screenshot_en.png)
+
+## Features
+
+- Local `.f3d` save/export (optional `.stl`), no Autodesk cloud required.
+- **Save**, **Save as…**, and native **f3d** binding — after binding, native
+  **Ctrl+S** works.
+- Recursive project tree; every file (F3D/STL/STEP) is shown on its own row.
+- New project/folder, open by double-click, reveal in Explorer, rescan.
+- **Fork**: `<name>_v2.f3d`, `_v3`… while the original stays untouched.
+- **ZIP backup** of the project folder to `_backups`.
+- **EN/RU** UI (English by default), independent of Fusion's locale.
+- Portable relative paths: a relative projects root resolves from the portable
+  Fusion folder.
+
+## Requirements
+
+- Autodesk Fusion 360 (tested with **2703.1.20**), Windows.
+- Python is embedded in Fusion; nothing else to install.
+
+## Installation
+
+1. Download `LocalProjects-1.1.0.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
+   unpack it.
+2. Close Fusion.
+3. Copy the `LocalProjects` folder into the add-ins folder:
+   - portable build:  
+     `<FusionPortable>\PortableData\Roaming\Autodesk\Autodesk Fusion 360\API\AddIns\`
+   - regular install:  
+     `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\`
+4. Start Fusion. The add-in runs on startup (`runOnStartup: true`), creates an
+   empty local design instead of the cloud Home page and opens the palette.
+5. If the palette does not appear: `Tools → Scripts and Add-Ins → Add-Ins →
+   Local Projects → Run`.
+
+Launcher button: **SOLID → LOCAL** at the end of the ribbon; the same button is
+duplicated at the end of **UTILITIES**. Fusion API does not expose the
+quick-access toolbar, so the button lives in the ribbon.
+
+## Saving
+
+| Button | Action |
+| --- | --- |
+| **Save** | Writes `.f3d` to the current project path; also `.stl` if enabled. |
+| **Save as…** | Sets folder/name, renames the document, writes `.f3d` (+ STL). |
+| **f3d** | Native Fusion save to the known project path; binds the document, native **Ctrl+S** works afterwards. |
+| **Export STL** | Separate STL export next to the `.f3d`. |
+
+Fusion does not report which file its native dialog saved to, so the add-in
+pre-fills the known project path; no manual file selection is needed. To target a
+different file: **Save as…** first, then **f3d**.
+
+## Projects and extras
+
+- The project tree shows folders and files; double-click an F3D to open it.
+- **New project** creates a document and an `.f3d` in the selected folder.
+- **Fork** keeps the previous version; **ZIP backup** stores the whole project
+  folder in `<projects root>\_backups`.
+- Settings live in `settings.json` next to the installed add-in; see
+  `settings.example.json`.
+
+## Compatibility and limitations
+
+- Written against the public Fusion API; tested with Fusion 2703.1.20 on Windows.
+- An `.f3d` created by a newer Fusion version may not open in older builds; use
+  STEP/STL for exchange.
+- Fusion's Data/hub API is not used; offline it blocks the main thread for
+  minutes.
+- Do not rely on Fusion autosave/recovery; save explicitly (buttons, fork, ZIP).
+
+## Disclaimer
+
+Not affiliated with Autodesk. Autodesk and Fusion are trademarks of Autodesk,
+Inc. No Autodesk code or assets are included (all icons are original). Use at your
+own risk; make sure your use complies with your Fusion license.
+
+## Files in this repository
+
+- `LocalProjects/` — the add-in (manifest, Python, palette, icons)
+- `README.md` — this manual (RU)
+- `Readme_EN.md` — English version (EN)
+- `LICENSE` — MIT
+- `settings.example.json` — settings example
+- `docs/screenshot_ru.png`, `docs/screenshot_en.png` — palette previews
+
+## License
+
+MIT — see [LICENSE](LICENSE).
