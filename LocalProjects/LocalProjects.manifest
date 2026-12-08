@@ -5,7 +5,7 @@
 	"description":	{
 		"":	"Offline project manager: local folders, .f3d open/save, optional STL and STEP (.stp) export, native Ctrl+S binding, forks and ZIP backups."
 	},
-	"version":	"1.2.0",
+	"version":	"1.2.1",
 	"runOnStartup":	true,
 	"supportedOS":	"windows",
 	"editEnabled":	true
