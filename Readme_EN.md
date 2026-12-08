@@ -2,7 +2,7 @@
 
 **Русская версия → [README.md](README.md)**
 
-Version **1.2.0** · Tested with Fusion **2703.1.20** (Windows) ·
+Version **1.2.1** · Tested with Fusion **2703.1.20** (Windows) ·
 [Download](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
 
 An add-in for Autodesk Fusion 360 that replaces the cloud hub with a plain folder
@@ -14,8 +14,8 @@ on disk. Built for offline, air-gapped and portable setups: create, open and sav
 ## Features
 
 - Local `.f3d` save/export (optional `.stl` for FDM and `.stp` for CAD exchange), no Autodesk cloud required.
-- **Save**, **Save as…**, and native **f3d** binding — after binding, native
-  **Ctrl+S** works.
+- **Save**, **Save as…**, and native **f3d** binding; **Ctrl+S** always saves
+  locally, without cloud dialogs.
 - Recursive project tree; every file (F3D/STL/STEP) is shown on its own row.
 - New project/folder, open by double-click, reveal in Explorer, rescan.
 - **Fork**: `<name>_v2.f3d`, `_v3`… while the original stays untouched.
@@ -31,7 +31,7 @@ on disk. Built for offline, air-gapped and portable setups: create, open and sav
 
 ## Installation
 
-1. Download `LocalProjects-1.2.0.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
+1. Download `LocalProjects-1.2.1.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
    unpack it.
 2. Close Fusion.
 3. Copy the `LocalProjects` folder into the add-ins folder:
@@ -53,13 +53,21 @@ quick-access toolbar, so the button lives in the ribbon.
 | Button | Action |
 | --- | --- |
 | **Save** | Writes `.f3d` to the current project path; also `.stl` and/or `.stp` if enabled. |
+| **Ctrl+S** | Same as Save: writes `.f3d` (+ STL/STEP) to the current path instantly, no dialogs. The add-in intercepts the key itself, because Fusion's own Save opens the cloud dialog offline. |
 | **Save as…** | Sets folder/name, renames the document, writes `.f3d` (+ STL). |
-| **f3d** | Native Fusion save to the known project path; binds the document, native **Ctrl+S** works afterwards. |
+| **f3d** | Native Fusion save to the known project path and binding of the document — for Fusion's autosave, recovery and normal workflows. |
 | **Export STL** | Separate STL export next to the `.f3d`. |
 
-Fusion does not report which file its native dialog saved to, so the add-in
-pre-fills the known project path; no manual file selection is needed. To target a
-different file: **Save as…** first, then **f3d**.
+Notes:
+
+- **Ctrl+S** works while a Fusion window is active (including when the palette has
+  focus). In other applications the shortcut stays normal.
+- After Ctrl+S Fusion may keep the asterisk in the title: the local export is
+  invisible to Fusion, but the file is already written. The **f3d** button (native
+  save) clears it.
+- Fusion does not report which file its native dialog saved to, so the add-in
+  pre-fills the known project path; no manual file selection is needed. To target a
+  different file: **Save as…** first, then **f3d**.
 
 ## Projects and extras
 
