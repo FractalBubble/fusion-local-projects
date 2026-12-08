@@ -41,6 +41,8 @@ ICON_FOLDER = os.path.join(ADDIN_DIR, 'icons') + os.sep
 DEFAULT_ROOT = 'projects'
 ATTR_GROUP = 'OpenCodeLocalProjects'
 ATTR_PATH = 'localPath'
+HOTKEY_EVENT = 'LocalProjectsSaveHotkey'
+HOTKEY_ID = 0x4C50
 
 DEFAULTS = {
     'projects_root': DEFAULT_ROOT,
@@ -130,6 +132,9 @@ _state = {
     'cmd_handler': None,
     'palette_closed_handler': None,
     'panel_ready': False,
+    'hotkey_stop': False,
+    'hotkey_thread': None,
+    'hotkey_event': None,
 }
 
 
@@ -371,7 +376,9 @@ def _export_step(doc, path):
     path = os.path.abspath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     em = design.exportManager
-    em.execute(em.createSTEPExportOptions(path, design))
+    # geometry is optional here; STEPExportOptions takes a Component. Omitting
+    # it exports the root component with all its contents.
+    em.execute(em.createSTEPExportOptions(path))
     return path
 
 
@@ -1331,6 +1338,155 @@ def _add_button():
                     pass
 
 
+# --------------------------------------------------------------------------
+# Ctrl+S hotkey
+
+class _SaveHotkeyHandler(adsk.core.CustomEventHandler):
+    """Runs on Fusion's main thread when Ctrl+S is pressed over Fusion."""
+
+    def notify(self, args):
+        try:
+            app = _state['app']
+            doc = app.activeDocument
+            if doc is None or not _is_design(doc):
+                return
+            res = _save_doc(doc, _doc_path(doc))
+            _log('hotkey save -> %s' % res['path'])
+            _push_state(_save_message(res))
+        except Exception:
+            _log('hotkey save failed:\n' + traceback.format_exc())
+
+
+def _hotkey_loop():
+    """Swallows Ctrl+S while a Fusion window is focused and saves locally.
+
+    Fusion's own Save command is cloud-only and does nothing for documents
+    created through the API, so Ctrl+S has to be intercepted. A low-level
+    keyboard hook is used instead of RegisterHotKey: it does not depend on
+    which window was focused when the key is pressed, so it also works right
+    after switching to Fusion and while the palette has focus. Everywhere else
+    the hook passes the key through untouched.
+    """
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL('user32', use_last_error=True)
+        kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+        WH_KEYBOARD_LL = 13
+        WM_KEYDOWN = 0x0100
+        WM_SYSKEYDOWN = 0x0104
+        VK_CONTROL = 0x11
+        VK_S = 0x53
+        PM_REMOVE = 0x0001
+
+        class KBDLLHOOKSTRUCT(ctypes.Structure):
+            _fields_ = [('vkCode', wintypes.DWORD),
+                        ('scanCode', wintypes.DWORD),
+                        ('flags', wintypes.DWORD),
+                        ('time', wintypes.DWORD),
+                        ('dwExtraInfo', ctypes.c_size_t)]
+
+        LRESULT = ctypes.c_ssize_t
+        HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int,
+                                      ctypes.c_size_t, ctypes.c_ssize_t)
+
+        user32.CallNextHookEx.restype = LRESULT
+        user32.CallNextHookEx.argtypes = [ctypes.c_void_p, ctypes.c_int,
+                                          ctypes.c_size_t, ctypes.c_ssize_t]
+        user32.SetWindowsHookExW.restype = ctypes.c_void_p
+        user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC,
+                                             ctypes.c_void_p, wintypes.DWORD]
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [
+            wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG),
+                                        wintypes.HWND, wintypes.UINT,
+                                        wintypes.UINT, wintypes.UINT]
+        user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
+        user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+
+        pid = os.getpid()
+
+        def in_fusion(hwnd):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            return owner.value == pid
+
+        def proc(ncode, wparam, lparam):
+            try:
+                if ncode == 0 and wparam in (WM_KEYDOWN, WM_SYSKEYDOWN):
+                    info = ctypes.cast(
+                        lparam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+                    if info.vkCode == VK_S:
+                        ctrl = bool(user32.GetAsyncKeyState(VK_CONTROL)
+                                    & 0x8000)
+                        fg = user32.GetForegroundWindow()
+                        if ctrl and not _state.get('native_save_pending') \
+                                and in_fusion(fg):
+                            _state['app'].fireCustomEvent(HOTKEY_EVENT, '')
+                            return 1
+            except Exception:
+                _log('ctrl+s hook callback failed:\n'
+                     + traceback.format_exc())
+            return user32.CallNextHookEx(None, ncode, wparam, lparam)
+
+        callback = HOOKPROC(proc)
+        hook = user32.SetWindowsHookExW(WH_KEYBOARD_LL, callback, None, 0)
+        _state['hotkey_hook'] = (hook, callback)
+        if not hook:
+            _log('ctrl+s hook install failed, err=%s'
+                 % kernel32.GetLastError())
+            return
+        _log('ctrl+s hook installed')
+
+        msg = wintypes.MSG()
+        while not _state.get('hotkey_stop'):
+            if user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, PM_REMOVE):
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+            else:
+                time.sleep(0.03)
+        try:
+            user32.UnhookWindowsHookEx(hook)
+        except Exception:
+            pass
+        _state['hotkey_hook'] = None
+        _log('ctrl+s hook removed')
+    except Exception:
+        _log('ctrl+s hook loop failed:\n' + traceback.format_exc())
+
+
+def _start_hotkey():
+    try:
+        _state['hotkey_stop'] = False
+        event = _state['app'].registerCustomEvent(HOTKEY_EVENT)
+        if event is not None:
+            handler = _SaveHotkeyHandler()
+            event.add(handler)
+            _state['hotkey_handler'] = handler
+            _state['hotkey_event'] = event
+            _log('ctrl+s custom event registered')
+        else:
+            _log('ctrl+s custom event NOT registered')
+        thread = threading.Thread(target=_hotkey_loop, daemon=True)
+        thread.start()
+        _state['hotkey_thread'] = thread
+        _log('ctrl+s hook thread started')
+    except Exception:
+        _log('ctrl+s hotkey start failed:\n' + traceback.format_exc())
+
+
+def _stop_hotkey():
+    try:
+        _state['hotkey_stop'] = True
+        if _state.get('app'):
+            _state['app'].unregisterCustomEvent(HOTKEY_EVENT)
+    except Exception:
+        _log('ctrl+s hotkey stop failed:\n' + traceback.format_exc())
+
+
 def run(context):
     try:
         _state['app'] = adsk.core.Application.get()
@@ -1344,6 +1500,7 @@ def run(context):
         _add_handler(app.documentClosed, _RefreshHandler())
 
         _hook_native_save()
+        _start_hotkey()
 
         # The Home screen is cloud-oriented and palettes cannot be shown there.
         # Starting with an empty local design bypasses the hub entirely.
@@ -1403,6 +1560,7 @@ def stop(context):
             cmd = ui.commandDefinitions.itemById(CMD_ID)
             if cmd:
                 cmd.deleteMe()
+        _stop_hotkey()
         _log('stopped')
     except Exception:
         _log('stop failed:\n' + traceback.format_exc())
