@@ -2,7 +2,7 @@
 
 **Русская версия → [README.md](README.md)**
 
-Version **1.2.1** · Tested with Fusion **2703.1.20** (Windows) ·
+Version **1.2.2** · Tested with Fusion **2703.1.20** (Windows) ·
 [Download](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
 
 An add-in for Autodesk Fusion 360 that replaces the cloud hub with a plain folder
@@ -31,7 +31,7 @@ on disk. Built for offline, air-gapped and portable setups: create, open and sav
 
 ## Installation
 
-1. Download `LocalProjects-1.2.1.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
+1. Download `LocalProjects-1.2.2.zip` from [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) and
    unpack it.
 2. Close Fusion.
 3. Copy the `LocalProjects` folder into the add-ins folder:
