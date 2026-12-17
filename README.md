@@ -2,7 +2,7 @@
 
 **English version → [Readme_EN.md](Readme_EN.md)**
 
-Версия **1.2.1** · Проверено на Fusion **2703.1.20** (Windows) ·
+Версия **1.2.2** · Проверено на Fusion **2703.1.20** (Windows) ·
 [Готовый архив](https://github.com/FractalBubble/fusion-local-projects/releases/latest)
 
 ![Палитра Local Projects](docs/screenshot_ru.png)
@@ -30,7 +30,7 @@ Fusion). Вся работа — с файлами на диске.
 
 ## Установка
 
-1. Скачайте `LocalProjects-1.2.1.zip` из [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) и
+1. Скачайте `LocalProjects-1.2.2.zip` из [Releases](https://github.com/FractalBubble/fusion-local-projects/releases/latest) и
    распакуйте.
 2. Закройте Fusion.
 3. Скопируйте папку `LocalProjects` **целиком** в папку аддонов:
