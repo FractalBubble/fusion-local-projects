@@ -77,6 +77,10 @@ I18N = {
         'file_not_found': 'File not found: {path}',
         'not_design': 'Not a Fusion design document',
         'no_bodies': 'The model has no bodies',
+        'no_visible_bodies': 'No visible bodies to export to STL',
+        'stl_not_written': 'STL file was not created (no visible bodies?)',
+        'stl_busy': 'Cannot overwrite {path}: the file is read-only or open in another program',
+        'stl_failed': 'STL export failed: {err}',
         'unknown_action': 'Unknown action: {name}',
         'empty_path': 'Empty path',
         'file_exists': 'File already exists: {path}',
@@ -107,6 +111,10 @@ I18N = {
         'file_not_found': 'Файл не найден: {path}',
         'not_design': 'Документ не является дизайном Fusion',
         'no_bodies': 'В модели нет тел',
+        'no_visible_bodies': 'Нет видимых тел для экспорта в STL',
+        'stl_not_written': 'Файл STL не создан (нет видимых тел?)',
+        'stl_busy': 'Не удалось перезаписать {path}: файл только для чтения или открыт в другой программе',
+        'stl_failed': 'Ошибка экспорта STL: {err}',
         'unknown_action': 'Неизвестное действие: {name}',
         'empty_path': 'Пустой путь',
         'file_exists': 'Файл уже существует: {path}',
@@ -347,23 +355,75 @@ def _export_stl(doc, path):
     if design is None:
         raise RuntimeError(_t('not_design'))
     comp = design.rootComponent
-    if comp.bRepBodies.count == 0:
+    if comp.bRepBodies.count == 0 and comp.occurrences.count == 0:
         raise RuntimeError(_t('no_bodies'))
-    geom = comp.bRepBodies.item(0) if comp.bRepBodies.count == 1 else comp
+    visible = []
+    for i in range(comp.bRepBodies.count):
+        try:
+            body = comp.bRepBodies.item(i)
+            if body.isVisible and body.isSolid:
+                visible.append(body)
+        except Exception:
+            pass
+    if not visible and comp.occurrences.count == 0:
+        raise RuntimeError(_t('no_visible_bodies'))
+    geom = visible[0] if (len(visible) == 1 and comp.occurrences.count == 0) \
+        else comp
     path = os.path.abspath(path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    em = design.exportManager
-    opts = em.createSTLExportOptions(geom, path)
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    # Fusion's STL exporter raises the cryptic
+    # "RuntimeError: 2 : InternalValidationError : success." when the
+    # destination already exists and is read-only or locked by another
+    # program (slicer, viewer, sync client). Export to a temp file next to
+    # the target and swap it in; clear the read-only flag of an old file.
+    base, ext = os.path.splitext(path)
+    tmp = '%s.tmp%d%s' % (base, os.getpid(), ext or '.stl')
+    if os.path.exists(path):
+        try:
+            os.chmod(path, 0o666)
+        except Exception:
+            pass
+    if os.path.exists(tmp):
+        try:
+            os.chmod(tmp, 0o666)
+            os.remove(tmp)
+        except Exception:
+            pass
     try:
-        opts.isBinaryFormat = True
-    except Exception:
-        pass
-    try:
-        opts.meshRefinement = \
-            adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
-    except Exception:
-        pass
-    em.execute(opts)
+        em = design.exportManager
+        opts = em.createSTLExportOptions(geom, tmp)
+        try:
+            opts.isBinaryFormat = True
+        except Exception:
+            pass
+        try:
+            opts.meshRefinement = \
+                adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        except Exception:
+            pass
+        try:
+            em.execute(opts)
+        except Exception as exc:
+            msg = str(exc)
+            if 'InternalValidationError' in msg:
+                raise RuntimeError(_t('stl_failed', err=msg))
+            raise
+        if not os.path.isfile(tmp) or os.path.getsize(tmp) == 0:
+            raise RuntimeError(_t('stl_not_written'))
+        try:
+            if os.path.exists(path):
+                os.chmod(path, 0o666)
+            os.replace(tmp, path)
+        except OSError:
+            raise RuntimeError(_t('stl_busy', path=path))
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.chmod(tmp, 0o666)
+                os.remove(tmp)
+            except Exception:
+                pass
     return path
 
 
